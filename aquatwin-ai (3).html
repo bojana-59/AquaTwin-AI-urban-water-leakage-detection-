@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AquaTwin AI — Project Spec</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#071826;
+    --bg-panel:#0d2537;
+    --bg-panel-2:#0a2030;
+    --grid-line: rgba(79,209,232,0.07);
+    --grid-line-strong: rgba(79,209,232,0.14);
+    --cyan:#4fd1e8;
+    --teal:#2dd4bf;
+    --amber:#f2a93b;
+    --ink:#eaf4f4;
+    --muted:#7fa8b8;
+    --muted-2:#4d7488;
+    --border:#193a4d;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    position:relative;
+    background:
+      linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0/48px 48px,
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0/48px 48px,
+      var(--bg-deep);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0; pointer-events:none; z-index:1;
+    background:radial-gradient(ellipse 80% 60% at 50% -10%, rgba(79,209,232,0.10), transparent 60%),
+               radial-gradient(ellipse 60% 50% at 100% 100%, rgba(45,212,191,0.06), transparent 60%),
+               radial-gradient(ellipse 140% 100% at 50% 50%, transparent 55%, rgba(3,12,20,0.55) 100%);
+  }
+  #scroll-bar{
+    position:fixed; top:0; left:0; height:2px; width:0%; z-index:200;
+    background:linear-gradient(90deg, var(--cyan), var(--teal));
+    box-shadow:0 0 10px rgba(79,209,232,0.7);
+    transition:width .08s linear;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+  h1,h2,h3{font-family:'Space Grotesk', sans-serif; margin:0;}
+  a{color:inherit;}
+
+  .wrap{max-width:1120px; margin:0 auto; padding:0 28px;}
+
+  /* ---------- corner-bracket panel ---------- */
+  .panel{
+    position:relative;
+    background:var(--bg-panel);
+    border:1px solid var(--border);
+  }
+  .panel::before,.panel::after,
+  .panel .bl,.panel .br{
+    content:"";
+    position:absolute;
+    width:14px; height:14px;
+    border-color:var(--cyan);
+    opacity:.55;
+  }
+  .panel::before{top:-1px; left:-1px; border-top:2px solid; border-left:2px solid;}
+  .panel::after{top:-1px; right:-1px; border-top:2px solid; border-right:2px solid;}
+  .panel .bl{bottom:-1px; left:-1px; border-bottom:2px solid; border-left:2px solid;}
+  .panel .br{bottom:-1px; right:-1px; border-bottom:2px solid; border-right:2px solid;}
+
+  /* ---------- ticker ---------- */
+  .ticker-wrap{
+    position:relative; z-index:2;
+    background:#04121c; border-bottom:1px solid var(--border);
+    overflow:hidden; white-space:nowrap;
+  }
+  .ticker-track{
+    display:inline-flex; gap:22px; padding:7px 0;
+    font-family:'IBM Plex Mono'; font-size:10.5px; letter-spacing:.08em;
+    color:var(--muted-2);
+    animation:ticker-scroll 32s linear infinite;
+  }
+  .ticker-track span:nth-child(2n){ color:var(--cyan); opacity:.5; }
+  @keyframes ticker-scroll{ from{transform:translateX(0);} to{transform:translateX(-50%);} }
+  @media (prefers-reduced-motion: reduce){ .ticker-track{animation:none;} }
+
+  /* ---------- nav ---------- */
+  header, main, footer{ position:relative; z-index:2; }
+  header{
+    position:sticky; top:0; z-index:50;
+    background:rgba(7,24,38,0.86);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);
+  }
+  .nav{display:flex; align-items:center; justify-content:space-between; padding:16px 28px; max-width:1120px; margin:0 auto;}
+  .brand{display:flex; align-items:center; gap:10px; font-family:'Space Grotesk'; font-weight:700; font-size:16px; letter-spacing:.04em;}
+  .brand .dot{width:9px; height:9px; background:var(--cyan); box-shadow:0 0 10px var(--cyan); border-radius:1px;}
+  .navlinks{display:flex; gap:26px; font-family:'IBM Plex Mono'; font-size:12px; letter-spacing:.03em; color:var(--muted);}
+  .navlinks a{text-decoration:none; transition:color .2s;}
+  .navlinks a:hover{color:var(--cyan);}
+  @media (max-width:720px){ .navlinks{display:none;} }
+
+  /* ---------- eyebrow ---------- */
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:'IBM Plex Mono'; font-size:11px; letter-spacing:.14em;
+    color:var(--cyan); text-transform:uppercase;
+    padding:5px 10px; border:1px solid var(--border);
+    background:rgba(79,209,232,0.05);
+  }
+  .eyebrow::before{content:""; width:6px; height:6px; background:var(--cyan); border-radius:50%; box-shadow:0 0 8px var(--cyan);}
+
+  /* ---------- hero ---------- */
+  .hero{padding:64px 0 20px;}
+  .hero-inner{display:grid; gap:18px;}
+  @keyframes rise-in{ from{opacity:0; transform:translateY(16px);} to{opacity:1; transform:translateY(0);} }
+  .hero-inner > *{ animation:rise-in .8s cubic-bezier(.16,.8,.24,1) both; }
+  .hero-inner > .eyebrow{ animation-delay:.05s; }
+  .hero-inner > h1{ animation-delay:.15s; }
+  .hero-inner > p.sub{ animation-delay:.3s; }
+  .hero-inner > .hero-tags{ animation-delay:.42s; }
+  .hero h1{
+    font-size:clamp(38px,7vw,74px);
+    line-height:0.98;
+    letter-spacing:-0.01em;
+    margin-top:18px;
+    background:linear-gradient(180deg,#f4fbfc 0%, var(--cyan) 120%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 0 26px rgba(79,209,232,0.18));
+  }
+  .hero p.sub{
+    max-width:600px; font-size:17px; line-height:1.6; color:var(--muted); margin-top:6px;
+  }
+  .hero-tags{display:flex; flex-wrap:wrap; gap:10px; margin-top:22px;}
+  .spec-tag{
+    font-family:'IBM Plex Mono'; font-size:12px; color:var(--ink);
+    border:1px solid var(--border); padding:8px 12px;
+    background:var(--bg-panel-2);
+    display:flex; gap:8px; align-items:center;
+    transition:border-color .2s, transform .2s, box-shadow .2s;
+  }
+  .spec-tag:hover{ border-color:var(--cyan); transform:translateY(-2px); box-shadow:0 6px 18px rgba(79,209,232,0.12); }
+  .spec-tag b{color:var(--teal); font-weight:500;}
+
+  /* ---------- pipeline schematic ---------- */
+  .schematic-frame{
+    margin-top:44px; position:relative; overflow:hidden;
+    border:1px solid var(--border);
+    background:radial-gradient(ellipse at 30% 20%, rgba(79,209,232,0.08), transparent 60%), var(--bg-panel);
+    transition:border-color .3s;
+  }
+  .schematic-frame::after{
+    content:""; position:absolute; inset:0; pointer-events:none; z-index:1;
+    background:radial-gradient(circle 320px at var(--mx,50%) var(--my,30%), rgba(79,209,232,0.10), transparent 65%);
+    opacity:0; transition:opacity .3s;
+  }
+  .schematic-frame:hover::after{ opacity:1; }
+  .schematic-frame:hover{ border-color:rgba(79,209,232,0.35); }
+  svg.net{ position:relative; z-index:2; }
+  .schematic-label{
+    position:absolute; top:12px; left:14px;
+    font-family:'IBM Plex Mono'; font-size:10.5px; letter-spacing:.12em;
+    color:var(--muted-2); text-transform:uppercase;
+  }
+  .schematic-label.right{left:auto; right:14px;}
+  svg.net{display:block; width:100%; height:auto;}
+  .pipe{fill:none; stroke:var(--muted-2); stroke-width:1.6; opacity:.55;}
+  .pipe.leak{stroke:var(--amber); opacity:.9;}
+  .node{fill:var(--bg-panel); stroke:var(--cyan); stroke-width:1.6;}
+  .node.leak{stroke:var(--amber);}
+  .node-core{fill:var(--cyan);}
+  .node-core.leak{fill:var(--amber);}
+  .flow-dot{fill:var(--cyan);}
+  .flow-dot.leak{fill:var(--amber);}
+  .badge-bg{fill:#0a1f2c; stroke:var(--amber); stroke-width:1;}
+  .badge-txt{font-family:'IBM Plex Mono'; font-size:9.5px; fill:var(--amber);}
+  .badge-txt2{font-family:'IBM Plex Mono'; font-size:8px; fill:var(--muted);}
+  .node-group{cursor:pointer;}
+  .node-group circle.node{transition:stroke-width .15s, r .15s;}
+  .node-group:hover circle.node{stroke-width:2.6;}
+  .node-group.selected circle.node{stroke:#fff; stroke-width:2.6;}
+  .node-group.selected circle.node-core{fill:#fff;}
+
+  /* ---------- section shell ---------- */
+  section{padding:86px 0;}
+  .section-head{max-width:640px; margin-bottom:44px;}
+  .section-head h2{font-size:clamp(26px,4vw,38px); margin-top:14px; letter-spacing:-.01em;}
+  .section-head p{color:var(--muted); font-size:15.5px; line-height:1.65; margin-top:12px;}
+  .idx{font-family:'IBM Plex Mono'; font-size:12px; color:var(--muted-2);}
+
+  /* ---------- feature grid ---------- */
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--border); border:1px solid var(--border);}
+  @media (max-width:860px){ .grid3{grid-template-columns:1fr;} }
+  .fcard{background:var(--bg-panel); padding:30px 26px; position:relative; transition:background .25s;}
+  .fcard:hover{background:#0f2c40;}
+  .fcard .fi{width:34px; height:34px; margin-bottom:18px; transition:transform .3s ease, filter .3s ease;}
+  .fcard:hover .fi{transform:translateY(-3px); filter:drop-shadow(0 0 8px rgba(79,209,232,0.5));}
+  .fcard h3{font-size:17px; margin-bottom:10px; letter-spacing:-.01em;}
+  .fcard p{color:var(--muted); font-size:14px; line-height:1.6; margin:0;}
+  .fcard .tag{
+    display:inline-block; margin-top:14px; font-family:'IBM Plex Mono'; font-size:10.5px;
+    color:var(--teal); letter-spacing:.06em; text-transform:uppercase;
+  }
+
+  /* ---------- explainable AI signature panel ---------- */
+  .signature{
+    position:relative; padding:56px 40px; overflow:hidden;
+    background:linear-gradient(135deg, rgba(242,169,59,0.07), rgba(79,209,232,0.03) 60%), var(--bg-panel);
+    border:1px solid var(--amber);
+  }
+  @media (max-width:720px){ .signature{padding:36px 22px;} }
+  .signature-grid{display:grid; grid-template-columns:1.1fr 1fr; gap:48px; align-items:center;}
+  @media (max-width:860px){ .signature-grid{grid-template-columns:1fr;} }
+  .signature .eyebrow{color:var(--amber); border-color:rgba(242,169,59,0.35); background:rgba(242,169,59,0.06);}
+  .signature .eyebrow::before{background:var(--amber); box-shadow:0 0 8px var(--amber);}
+  .signature h2{font-size:clamp(26px,4vw,36px); margin-top:16px;}
+  .signature p{color:var(--muted); font-size:15px; line-height:1.7; margin-top:14px;}
+  .why-list{list-style:none; margin:22px 0 0; padding:0; display:grid; gap:10px;}
+  .why-list li{display:flex; gap:10px; font-size:13.5px; color:var(--ink);}
+  .why-list li::before{content:"—"; color:var(--amber); flex:none;}
+
+  .factor-panel{background:#0a1f2c; border:1px solid var(--border); padding:22px;}
+  .factor-row{display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:1px dashed var(--border); font-family:'IBM Plex Mono'; font-size:12.5px;}
+  .factor-row:last-child{border-bottom:none;}
+  .factor-row .val{color:var(--amber);}
+  .factor-bar{height:4px; background:var(--border); margin-top:6px; position:relative;}
+  .factor-bar i{position:absolute; left:0; top:0; bottom:0; background:var(--amber); display:block;}
+  .factor-item{margin-bottom:14px;}
+  .factor-item:last-child{margin-bottom:0;}
+  .factor-item .lbl{display:flex; justify-content:space-between; font-family:'IBM Plex Mono'; font-size:11.5px; color:var(--muted); margin-bottom:6px;}
+
+  /* ---------- decision support 3 cards ---------- */
+  .grid3b{display:grid; grid-template-columns:repeat(3,1fr); gap:20px;}
+  @media (max-width:860px){ .grid3b{grid-template-columns:1fr;} }
+  .dcard{padding:26px 24px 24px;}
+  .dcard h3{font-size:16.5px; margin:14px 0 10px;}
+  .dcard p{color:var(--muted); font-size:13.5px; line-height:1.6; margin:0 0 16px;}
+  .dcard ul{list-style:none; margin:0; padding:0; display:grid; gap:8px;}
+  .dcard li{font-family:'IBM Plex Mono'; font-size:11.5px; color:var(--teal); display:flex; gap:8px;}
+  .dcard li::before{content:"›"; color:var(--muted-2);}
+
+  .console-cell{transition:box-shadow .3s, border-color .3s;}
+  .console-cell:hover{ box-shadow:0 10px 30px rgba(0,0,0,0.25); border-color:rgba(79,209,232,0.3); }
+
+  /* ---------- interactive console ---------- */
+  .console-grid{display:grid; grid-template-columns:1.3fr 1fr; gap:20px;}
+  @media (max-width:860px){ .console-grid{grid-template-columns:1fr;} }
+  .console-cell{padding:26px 26px 28px; position:relative;}
+  .console-cell.small{padding:22px 22px 24px;}
+  .console-side{display:grid; gap:20px;}
+  .console-cell h3{font-size:16.5px; margin:12px 0 8px;}
+  .csub{color:var(--muted); font-size:13px; line-height:1.6; margin:0 0 20px;}
+
+  .slider-row{margin-bottom:18px;}
+  .slider-lbl{display:flex; justify-content:space-between; font-family:'IBM Plex Mono'; font-size:11.5px; color:var(--muted); margin-bottom:8px;}
+  .slider-lbl span:last-child{color:var(--cyan);}
+  input.rng{
+    -webkit-appearance:none; appearance:none; width:100%; height:3px;
+    background:linear-gradient(to right, var(--cyan) 0%, var(--cyan) var(--fill,50%), var(--border) var(--fill,50%), var(--border) 100%);
+    outline:none; cursor:pointer; border-radius:2px;
+  }
+  input.rng::-webkit-slider-thumb{
+    -webkit-appearance:none; width:14px; height:14px; background:var(--cyan);
+    border:2px solid #071826; cursor:pointer; box-shadow:0 0 6px rgba(79,209,232,0.6);
+  }
+  input.rng::-moz-range-thumb{
+    width:14px; height:14px; background:var(--cyan); border:2px solid #071826; cursor:pointer;
+  }
+
+  .sim-result{
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;
+    margin-top:24px; padding-top:20px; border-top:1px dashed var(--border);
+  }
+  .sim-risk{font-family:'Space Grotesk'; font-weight:700; font-size:36px; color:var(--amber); margin-top:4px;}
+  .sim-delta{font-family:'IBM Plex Mono'; font-size:12px; color:var(--muted);}
+  .sim-delta.down{color:var(--teal);}
+  .sim-delta.up{color:var(--amber);}
+
+  .log-btn{
+    width:100%; margin-top:16px; padding:12px 16px;
+    background:transparent; border:1px solid var(--teal); color:var(--teal);
+    font-family:'IBM Plex Mono'; font-size:12px; letter-spacing:.04em; text-transform:uppercase;
+    cursor:pointer; transition:background .15s, color .15s;
+  }
+  .log-btn:hover{background:var(--teal); color:#04211c;}
+  .log-btn:disabled{opacity:.4; cursor:not-allowed; background:transparent; color:var(--teal);}
+
+  .flash{animation:flash-kv .6s ease;}
+  @keyframes flash-kv{ 0%{ color:var(--amber);} 100%{ color:var(--ink);} }
+
+  /* ---------- model spec ---------- */
+  .model-wrap{display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border); border:1px solid var(--border);}
+  @media (max-width:860px){ .model-wrap{grid-template-columns:1fr;} }
+  .model-cell{background:var(--bg-panel); padding:30px 28px; transition:background .25s;}
+  .model-cell:hover{background:#0f2c40;}
+  .model-cell h3{font-size:16px; margin-bottom:14px;}
+  .kv{display:flex; justify-content:space-between; font-family:'IBM Plex Mono'; font-size:12.5px; padding:9px 0; border-bottom:1px solid var(--border); color:var(--muted);}
+  .kv b{color:var(--ink); font-weight:500;}
+  .kv:last-child{border-bottom:none;}
+
+  /* ---------- tech stack ---------- */
+  .stack-row{display:flex; flex-wrap:wrap; gap:12px;}
+  .chip{
+    display:flex; align-items:center; gap:9px;
+    padding:12px 18px; border:1px solid var(--border); background:var(--bg-panel);
+    font-family:'Space Grotesk'; font-weight:600; font-size:14px;
+    transition:transform .2s, border-color .2s, box-shadow .2s;
+  }
+  .chip:hover{ transform:translateY(-3px); border-color:var(--cyan); box-shadow:0 8px 20px rgba(79,209,232,0.14); }
+  .chip .sw{width:8px; height:8px; background:var(--cyan); transition:box-shadow .2s;}
+  .chip:hover .sw{ box-shadow:0 0 8px var(--cyan); }
+  .chip small{font-family:'IBM Plex Mono'; font-weight:400; font-size:10.5px; color:var(--muted-2); margin-left:4px;}
+
+  /* ---------- roadmap ---------- */
+  .roadmap{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--border); border:1px solid var(--border);}
+  @media (max-width:860px){ .roadmap{grid-template-columns:1fr 1fr;} }
+  @media (max-width:520px){ .roadmap{grid-template-columns:1fr;} }
+  .rcell{background:var(--bg-panel-2); padding:22px 20px; min-height:140px; display:flex; flex-direction:column; justify-content:space-between; transition:background .25s, transform .25s;}
+  .rcell:hover{background:#0d2b3d; transform:translateY(-3px);}
+  .rcell .rl{font-family:'IBM Plex Mono'; font-size:10px; color:var(--muted-2); letter-spacing:.1em;}
+  .rcell h4{font-family:'Space Grotesk'; font-size:15px; margin:10px 0 0; color:var(--ink);}
+  .rcell p{font-size:12.5px; color:var(--muted); margin-top:8px; line-height:1.5;}
+
+  footer{border-top:1px solid var(--border); padding:36px 0; margin-top:20px;}
+  .foot-row{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; font-family:'IBM Plex Mono'; font-size:11.5px; color:var(--muted-2);}
+
+  .reveal{opacity:0; transform:translateY(18px); transition:opacity .7s ease, transform .7s ease;}
+  .reveal.in{opacity:1; transform:translateY(0);}
+
+  @media (prefers-reduced-motion: reduce){
+    .reveal{opacity:1; transform:none; transition:none;}
+    *{animation:none !important;}
+  }
+</style>
+</head>
+<body>
+<div id="scroll-bar"></div>
+
+<div class="ticker-wrap">
+  <div class="ticker-track">
+    <span>SEGMENTS MONITORED — 482</span><span>·</span>
+    <span>NETWORK AVG HEALTH — 78 / 100</span><span>·</span>
+    <span>ACTIVE ALERTS — 3</span><span>·</span>
+    <span>MODEL — RANDOM FOREST, LIVE</span><span>·</span>
+    <span>LAST SYNC — 4s AGO</span><span>·</span>
+    <span>SEGMENTS MONITORED — 482</span><span>·</span>
+    <span>NETWORK AVG HEALTH — 78 / 100</span><span>·</span>
+    <span>ACTIVE ALERTS — 3</span><span>·</span>
+    <span>MODEL — RANDOM FOREST, LIVE</span><span>·</span>
+    <span>LAST SYNC — 4s AGO</span><span>·</span>
+  </div>
+</div>
+
+<header>
+  <div class="nav">
+    <div class="brand"><span class="dot"></span>AQUATWIN&nbsp;AI</div>
+    <nav class="navlinks">
+      <a href="#core">Core Systems</a>
+      <a href="#explainable">Explainable AI</a>
+      <a href="#decision">Decision Support</a>
+      <a href="#model">Model</a>
+      <a href="#stack">Stack</a>
+      <a href="#roadmap">Roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-inner">
+      <span class="eyebrow">Hackathon Build — Spec Sheet v2</span>
+      <h1>Predict the leak.<br>Explain the call.</h1>
+      <p class="sub">AquaTwin AI watches a city's pipeline network, scores the probability of failure from current and historical sensor data, and tells operators exactly why — before a single pipe bursts.</p>
+      <div class="hero-tags">
+        <span class="spec-tag">Health Score <b>0–100</b></span>
+        <span class="spec-tag">Model <b>Random Forest</b></span>
+        <span class="spec-tag">Explainable <b>By design</b></span>
+        <span class="spec-tag">Twin <b>Live city map</b></span>
+      </div>
+    </div>
+
+    <div class="schematic-frame reveal">
+      <span class="schematic-label mono">FIG. 01 — PIPELINE NETWORK, SECTOR 4</span>
+      <span class="schematic-label right mono">LEAK PROBABILITY: LIVE</span>
+      <svg class="net" viewBox="0 0 1120 360" xmlns="http://www.w3.org/2000/svg">
+        <!-- pipes -->
+        <path class="pipe" d="M60,180 H280" />
+        <path class="pipe" d="M280,180 V70 H520" />
+        <path class="pipe" d="M280,180 V290 H480" />
+        <path class="pipe" d="M520,70 H760" />
+        <path class="pipe" d="M480,290 H700" />
+        <path class="pipe leak" d="M700,290 H860 V210" />
+        <path class="pipe" d="M760,70 V150 H860" />
+        <path class="pipe" d="M860,150 V210" />
+        <path class="pipe" d="M860,210 H1040" />
+
+        <!-- flowing dots -->
+        <circle r="3" class="flow-dot"><animateMotion dur="4.2s" repeatCount="indefinite" path="M60,180 H280 V70 H520 H760" /></circle>
+        <circle r="3" class="flow-dot"><animateMotion dur="5.4s" begin="0.6s" repeatCount="indefinite" path="M280,180 V290 H480 H700" /></circle>
+        <circle r="3" class="flow-dot leak"><animateMotion dur="2.6s" repeatCount="indefinite" path="M700,290 H860 V210" /></circle>
+        <circle r="3" class="flow-dot"><animateMotion dur="3.4s" begin="0.3s" repeatCount="indefinite" path="M760,70 V150 H860 V210 H1040" /></circle>
+
+        <!-- nodes (click any to inspect it below) -->
+        <g id="nodeLayer">
+          <g class="node-group" data-id="N1" data-risk="12" data-pressure="18" data-age="25" data-incident="10" data-flow="12" data-cx="60" data-cy="180">
+            <circle class="node" cx="60" cy="180" r="9"/><circle class="node-core" cx="60" cy="180" r="2.4"/>
+          </g>
+          <g class="node-group" data-id="N2" data-risk="24" data-pressure="24" data-age="40" data-incident="18" data-flow="20" data-cx="280" data-cy="180">
+            <circle class="node" cx="280" cy="180" r="9"/><circle class="node-core" cx="280" cy="180" r="2.4"/>
+          </g>
+          <g class="node-group" data-id="N3" data-risk="31" data-pressure="30" data-age="35" data-incident="22" data-flow="28" data-cx="520" data-cy="70">
+            <circle class="node" cx="520" cy="70" r="9"/><circle class="node-core" cx="520" cy="70" r="2.4"/>
+          </g>
+          <g class="node-group" data-id="N4" data-risk="28" data-pressure="20" data-age="45" data-incident="25" data-flow="15" data-cx="760" data-cy="70">
+            <circle class="node" cx="760" cy="70" r="9"/><circle class="node-core" cx="760" cy="70" r="2.4"/>
+          </g>
+          <g class="node-group" data-id="N5" data-risk="35" data-pressure="35" data-age="30" data-incident="20" data-flow="33" data-cx="480" data-cy="290">
+            <circle class="node" cx="480" cy="290" r="9"/><circle class="node-core" cx="480" cy="290" r="2.4"/>
+          </g>
+          <g class="node-group" data-id="N7" data-risk="44" data-pressure="40" data-age="50" data-incident="30" data-flow="36" data-cx="860" data-cy="150">
+            <circle class="node" cx="860" cy="150" r="9"/><circle class="node-core" cx="860" cy="150" r="2.4"/>
+          </g>
+          <g class="node-group" data-id="N8" data-risk="26" data-pressure="28" data-age="33" data-incident="19" data-flow="24" data-cx="1040" data-cy="210">
+            <circle class="node" cx="1040" cy="210" r="9"/><circle class="node-core" cx="1040" cy="210" r="2.4"/>
+          </g>
+          <g class="node-group" data-id="N6" data-risk="87" data-pressure="82" data-age="71" data-incident="48" data-flow="39" data-cx="860" data-cy="210">
+            <circle class="pulse-ring" cx="860" cy="210" r="11" fill="none" stroke="#f2a93b" stroke-width="1.4">
+              <animate attributeName="r" values="11;22;11" dur="2.4s" repeatCount="indefinite"/>
+              <animate attributeName="opacity" values="0.7;0;0.7" dur="2.4s" repeatCount="indefinite"/>
+            </circle>
+            <circle class="node leak" cx="860" cy="210" r="11"/><circle class="node-core leak" cx="860" cy="210" r="3"/>
+          </g>
+        </g>
+
+        <!-- badge, follows the selected node -->
+        <g id="badgeGroup" transform="translate(880,150)">
+          <rect class="badge-bg" x="0" y="0" width="150" height="42" />
+          <text class="badge-txt" id="badgeTitle" x="10" y="17">NODE 6 — 87% RISK</text>
+          <text class="badge-txt2" id="badgeSub" x="10" y="31">click any node to inspect</text>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- PROJECT GOAL -->
+  <section id="goal">
+    <div class="section-head reveal">
+      <span class="idx">§ 00 — Project Goal</span>
+      <h2>Prediction alone isn't enough. Operators need the reasoning too.</h2>
+      <p>Most leak-detection tools stop at a forecast. AquaTwin AI pairs the prediction with a visible decision-support layer — a live digital twin, a plain-language explanation, and a maintenance plan an operator can act on the same day.</p>
+    </div>
+  </section>
+
+  <!-- CORE SYSTEMS -->
+  <section id="core">
+    <div class="section-head reveal">
+      <span class="idx">§ 01 — Core Systems</span>
+      <h2>What the platform watches</h2>
+    </div>
+    <div class="grid3 reveal">
+      <div class="fcard">
+        <svg class="fi" viewBox="0 0 24 24" fill="none" stroke="#4fd1e8" stroke-width="1.3">
+          <circle cx="12" cy="12" r="9" opacity=".35"/>
+          <circle cx="12" cy="12" r="5.5" opacity=".55"/>
+          <path d="M12 12 L12 3.4" stroke-linecap="round"/>
+          <path d="M12 12 L18.2 8.2 A9 9 0 0 1 21 12" opacity=".5" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="1.4" fill="#4fd1e8" stroke="none"/>
+          <circle cx="16" cy="7.5" r="1.1" fill="#f2a93b" stroke="none"/>
+        </svg>
+        <h3>AI Leak Prediction</h3>
+        <p>Estimates the probability of an impending pipeline failure using current sensor readings alongside historical maintenance and incident data.</p>
+        <span class="tag">Probability output, not a fixed countdown</span>
+        <div class="bl"></div><div class="br"></div>
+      </div>
+      <div class="fcard">
+        <svg class="fi" viewBox="0 0 24 24" fill="none" stroke="#4fd1e8" stroke-width="1.3">
+          <path d="M3 8l9-5 9 5-9 5-9-5z"/>
+          <path d="M3 8v4.5l9 5 9-5V8" opacity=".65"/>
+          <path d="M3 12.5v4.5l9 5 9-5v-4.5" opacity=".35"/>
+          <circle cx="12" cy="8" r="1.1" fill="#4fd1e8" stroke="none"/>
+        </svg>
+        <h3>Digital Twin</h3>
+        <p>An interactive map of the city's pipeline network, mirroring real infrastructure so operators can click into any segment and see its live status.</p>
+        <span class="tag">Kept unchanged — strongest feature</span>
+        <div class="bl"></div><div class="br"></div>
+      </div>
+      <div class="fcard">
+        <svg class="fi" viewBox="0 0 24 24" fill="none" stroke="#4fd1e8" stroke-width="1.3">
+          <path d="M4 16a8 8 0 1 1 16 0" />
+          <path d="M12 16 L16.5 10.5" stroke-linecap="round"/>
+          <path d="M4 16h1.4M18.6 16H20M6.3 9.7l1 1M17.7 9.7l-1 1M12 4v1.6" opacity=".55" stroke-linecap="round"/>
+          <circle cx="12" cy="16" r="1.2" fill="#4fd1e8" stroke="none"/>
+        </svg>
+        <h3>Pipeline Health Score</h3>
+        <p>Every segment is distilled into a single 0–100 score, so field teams can triage a whole network at a glance without reading raw sensor logs.</p>
+        <span class="tag">One number, city-wide</span>
+        <div class="bl"></div><div class="br"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPLAINABLE AI — SIGNATURE -->
+  <section id="explainable">
+    <div class="signature reveal">
+      <div class="signature-grid">
+        <div>
+          <span class="eyebrow">Signature Feature</span>
+          <h2>Explainable AI is not a footnote here — it's the interface.</h2>
+          <p>Every risk score ships with the factors that produced it. An operator never has to trust a black box; they see exactly which signals — pressure drop, pipe age, soil movement history — pushed a segment into the red.</p>
+          <ul class="why-list">
+            <li>Built as a dedicated, always-visible panel — not buried in a tooltip.</li>
+            <li>Matches the brief's explainability requirement directly, rather than implying it.</li>
+            <li>Gives judges and operators a concrete reason to trust the number.</li>
+          </ul>
+        </div>
+        <div class="factor-panel">
+          <div class="idx" style="margin-bottom:14px;">SELECTED: <span id="fpNode">NODE 6</span> — WHY <span id="fpRisk">87</span>%</div>
+          <div class="factor-item">
+            <div class="lbl"><span>Pressure drop, 24h</span><span id="fpPressureLbl" style="color:var(--amber)">high</span></div>
+            <div class="factor-bar"><i id="fpPressureBar" style="width:82%"></i></div>
+          </div>
+          <div class="factor-item">
+            <div class="lbl"><span>Pipe age vs. network median</span><span id="fpAgeLbl" style="color:var(--amber)">high</span></div>
+            <div class="factor-bar"><i id="fpAgeBar" style="width:71%"></i></div>
+          </div>
+          <div class="factor-item">
+            <div class="lbl"><span>Historical incident density</span><span id="fpIncidentLbl" style="color:var(--teal)">medium</span></div>
+            <div class="factor-bar"><i id="fpIncidentBar" style="width:48%"></i></div>
+          </div>
+          <div class="factor-item">
+            <div class="lbl"><span>Flow variance, 7d</span><span id="fpFlowLbl" style="color:var(--teal)">medium</span></div>
+            <div class="factor-bar"><i id="fpFlowBar" style="width:39%"></i></div>
+          </div>
+          <div class="idx" style="margin-top:16px; color:var(--muted-2);">Click any node in Fig. 01 above to inspect it here.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DECISION SUPPORT -->
+  <section id="decision">
+    <div class="section-head reveal">
+      <span class="idx">§ 02 — Decision Support</span>
+      <h2>From a risk score to a work order</h2>
+      <p>A number on its own doesn't fix a pipe. These three tools turn the prediction into something a team can schedule, budget, and measure.</p>
+    </div>
+    <div class="console-grid reveal">
+      <div class="panel console-cell">
+        <span class="idx">01 — What-If Simulator</span>
+        <h3>Test a fix before you schedule it</h3>
+        <p class="csub">Selecting a node above loads its readings here. Drag the sliders to simulate an intervention and watch the risk score respond live.</p>
+
+        <div class="slider-row">
+          <div class="slider-lbl"><span>Pressure drop, 24h</span><span id="slPressureVal">82%</span></div>
+          <input type="range" min="0" max="100" value="82" id="slPressure" class="rng">
+        </div>
+        <div class="slider-row">
+          <div class="slider-lbl"><span>Pipe age vs. median</span><span id="slAgeVal">71%</span></div>
+          <input type="range" min="0" max="100" value="71" id="slAge" class="rng">
+        </div>
+        <div class="slider-row">
+          <div class="slider-lbl"><span>Historical incident density</span><span id="slIncidentVal">48%</span></div>
+          <input type="range" min="0" max="100" value="48" id="slIncident" class="rng">
+        </div>
+        <div class="slider-row">
+          <div class="slider-lbl"><span>Flow variance, 7d</span><span id="slFlowVal">39%</span></div>
+          <input type="range" min="0" max="100" value="39" id="slFlow" class="rng">
+        </div>
+
+        <div class="sim-result">
+          <div>
+            <div class="idx">SIMULATED RISK</div>
+            <div class="sim-risk" id="simRiskNum">65%</div>
+          </div>
+          <div class="sim-delta" id="simDelta">— select or drag to compare</div>
+        </div>
+        <div class="bl"></div><div class="br"></div>
+      </div>
+
+      <div class="console-side">
+        <div class="panel console-cell small">
+          <span class="idx">02 — Maintenance Recommendation</span>
+          <div class="kv"><span>Priority</span><b id="mPriority">Critical</b></div>
+          <div class="kv"><span>Target date</span><b id="mDate">—</b></div>
+          <div class="kv"><span>Estimated cost</span><b id="mCost">—</b></div>
+          <div class="kv"><span>Water saved / day</span><b id="mWater">—</b></div>
+          <button class="log-btn" id="logFixBtn">Log this fix as completed</button>
+          <div class="bl"></div><div class="br"></div>
+        </div>
+
+        <div class="panel console-cell small">
+          <span class="idx">03 — Water Saved Dashboard</span>
+          <div class="kv"><span>Total water saved</span><b id="dashWater">0 L</b></div>
+          <div class="kv"><span>Total cost avoided</span><b id="dashCost">$0</b></div>
+          <div class="kv"><span>Total CO₂ saved</span><b id="dashCO2">0 kg</b></div>
+          <div class="idx" id="dashHint" style="margin-top:12px; color:var(--muted-2);">Log a fix to update these totals.</div>
+          <div class="bl"></div><div class="br"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODEL -->
+  <section id="model">
+    <div class="section-head reveal">
+      <span class="idx">§ 03 — Model</span>
+      <h2>One model, kept simple on purpose</h2>
+      <p>Rather than stacking three model types for an MVP, AquaTwin AI runs on a single classifier chosen for speed and transparency.</p>
+    </div>
+    <div class="model-wrap reveal">
+      <div class="model-cell">
+        <h3>Random Forest Classifier</h3>
+        <div class="kv"><span>Role</span><b>Leak probability scoring</b></div>
+        <div class="kv"><span>Input</span><b>Current + historical sensor data</b></div>
+        <div class="kv"><span>Why chosen</span><b>Simple, fast, good enough for MVP</b></div>
+        <div class="kv"><span>Explainability</span><b>Feature importances, exposed directly</b></div>
+      </div>
+      <div class="model-cell">
+        <h3>Deliberately left out</h3>
+        <div class="kv"><span>LSTM</span><b>needs time-series depth</b></div>
+        <div class="kv"><span>XGBoost</span><b>replaced by Random Forest</b></div>
+        <div class="kv"><span>Isolation Forest</span><b>not needed for MVP</b></div>
+        <div class="kv"><span>Weather + soil movement</span><b>moved to roadmap</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TECH STACK -->
+  <section id="stack">
+    <div class="section-head reveal">
+      <span class="idx">§ 04 — Tech Stack</span>
+      <h2>What it's actually built on</h2>
+    </div>
+    <div class="stack-row reveal">
+      <div class="chip"><span class="sw"></span>React <small>frontend</small></div>
+      <div class="chip"><span class="sw"></span>Flask <small>API / model serving</small></div>
+      <div class="chip"><span class="sw"></span>Firebase <small>data & auth</small></div>
+      <div class="chip"><span class="sw"></span>Leaflet <small>digital twin map</small></div>
+      <div class="chip"><span class="sw"></span>Git <small>version control</small></div>
+    </div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section id="roadmap">
+    <div class="section-head reveal">
+      <span class="idx">§ 05 — Future Scope</span>
+      <h2>Deferred, not abandoned</h2>
+      <p>Ideas that strengthen the platform but need external data or more build time than the MVP allows.</p>
+    </div>
+    <div class="roadmap reveal">
+      <div class="rcell">
+        <span class="rl mono">IoT</span>
+        <h4>Live sensor network</h4>
+        <p>Real hardware feeding the model instead of simulated inputs.</p>
+      </div>
+      <div class="rcell">
+        <span class="rl mono">WEATHER + SOIL</span>
+        <h4>External signal layer</h4>
+        <p>Rain, temperature, and soil movement folded into the risk score.</p>
+      </div>
+      <div class="rcell">
+        <span class="rl mono">SMART CITY</span>
+        <h4>Municipal integration</h4>
+        <p>Feeding health scores into wider city infrastructure systems.</p>
+      </div>
+      <div class="rcell">
+        <span class="rl mono">MOBILE</span>
+        <h4>Field app</h4>
+        <p>Same recommendations, in the hands of the crew on site.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot-row">
+    <span>AQUATWIN AI — PROJECT SPEC SHEET</span>
+    <span>REV. 02 · EXPLAINABLE PREDICTION BUILD</span>
+  </div>
+</footer>
+
+<script>
+  const items = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, {threshold:0.12});
+  items.forEach(el=>io.observe(el));
+
+  /* ---------------- AquaTwin live console ---------------- */
+
+  const nodeGroups = document.querySelectorAll('.node-group');
+  const sliders = {
+    pressure: document.getElementById('slPressure'),
+    age: document.getElementById('slAge'),
+    incident: document.getElementById('slIncident'),
+    flow: document.getElementById('slFlow')
+  };
+  const sliderVals = {
+    pressure: document.getElementById('slPressureVal'),
+    age: document.getElementById('slAgeVal'),
+    incident: document.getElementById('slIncidentVal'),
+    flow: document.getElementById('slFlowVal')
+  };
+
+  const fp = {
+    node: document.getElementById('fpNode'),
+    risk: document.getElementById('fpRisk'),
+    pressureBar: document.getElementById('fpPressureBar'),
+    ageBar: document.getElementById('fpAgeBar'),
+    incidentBar: document.getElementById('fpIncidentBar'),
+    flowBar: document.getElementById('fpFlowBar'),
+    pressureLbl: document.getElementById('fpPressureLbl'),
+    ageLbl: document.getElementById('fpAgeLbl'),
+    incidentLbl: document.getElementById('fpIncidentLbl'),
+    flowLbl: document.getElementById('fpFlowLbl'),
+  };
+
+  const simRiskNum = document.getElementById('simRiskNum');
+  const simDelta = document.getElementById('simDelta');
+  const mPriority = document.getElementById('mPriority');
+  const mDate = document.getElementById('mDate');
+  const mCost = document.getElementById('mCost');
+  const mWater = document.getElementById('mWater');
+  const logBtn = document.getElementById('logFixBtn');
+
+  const dashWater = document.getElementById('dashWater');
+  const dashCost = document.getElementById('dashCost');
+  const dashCO2 = document.getElementById('dashCO2');
+  const dashHint = document.getElementById('dashHint');
+
+  let baseline = { id:'N6', risk:87, pressure:82, age:71, incident:48, flow:39 };
+  let totals = { water:0, cost:0, co2:0 };
+
+  function levelLabel(v){ return v>=60?'high':(v>=30?'medium':'low'); }
+  function levelColor(v){ return v>=60?'var(--amber)':(v>=30?'var(--teal)':'var(--muted)'); }
+
+  const badgeGroup = document.getElementById('badgeGroup');
+  const badgeTitle = document.getElementById('badgeTitle');
+  const badgeSub = document.getElementById('badgeSub');
+  const netSvg = document.querySelector('svg.net');
+
+  function topFactor(b){
+    const entries = [['pressure drop', b.pressure], ['pipe age', b.age], ['incident history', b.incident], ['flow variance', b.flow]];
+    entries.sort((x,y)=>y[1]-x[1]);
+    return entries[0][0] + ' + ' + entries[1][0];
+  }
+
+  function selectNode(g){
+    nodeGroups.forEach(n=>n.classList.remove('selected'));
+    g.classList.add('selected');
+    baseline = {
+      id: g.dataset.id,
+      risk: +g.dataset.risk,
+      pressure: +g.dataset.pressure,
+      age: +g.dataset.age,
+      incident: +g.dataset.incident,
+      flow: +g.dataset.flow
+    };
+
+    // reposition floating badge near the selected node, clamped inside the viewBox
+    const cx = +g.dataset.cx, cy = +g.dataset.cy;
+    const vbW = 1120, vbH = 360, bw = 150, bh = 42;
+    let bx = cx + 20, by = cy - 60;
+    if(bx + bw > vbW - 10) bx = cx - bw - 20;
+    if(by < 10) by = cy + 20;
+    if(by + bh > vbH - 10) by = vbH - bh - 10;
+    badgeGroup.setAttribute('transform', `translate(${bx},${by})`);
+    badgeTitle.textContent = `${baseline.id} — ${baseline.risk}% RISK`;
+    badgeSub.textContent = topFactor(baseline);
+
+    renderFactorPanel();
+    syncSlidersToBaseline();
+  }
+
+  // spotlight follows the pointer inside the schematic frame
+  const schematicFrame = document.querySelector('.schematic-frame');
+  if(schematicFrame){
+    schematicFrame.addEventListener('mousemove', (e)=>{
+      const r = schematicFrame.getBoundingClientRect();
+      schematicFrame.style.setProperty('--mx', ((e.clientX - r.left)/r.width*100) + '%');
+      schematicFrame.style.setProperty('--my', ((e.clientY - r.top)/r.height*100) + '%');
+    });
+  }
+
+  // scroll progress bar
+  const scrollBar = document.getElementById('scroll-bar');
+  window.addEventListener('scroll', ()=>{
+    const h = document.documentElement;
+    const pct = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+    if(scrollBar) scrollBar.style.width = pct + '%';
+  });
+
+  function renderFactorPanel(){
+    fp.node.textContent = baseline.id;
+    fp.risk.textContent = baseline.risk;
+    fp.pressureBar.style.width = baseline.pressure + '%';
+    fp.ageBar.style.width = baseline.age + '%';
+    fp.incidentBar.style.width = baseline.incident + '%';
+    fp.flowBar.style.width = baseline.flow + '%';
+    fp.pressureLbl.textContent = levelLabel(baseline.pressure); fp.pressureLbl.style.color = levelColor(baseline.pressure);
+    fp.ageLbl.textContent = levelLabel(baseline.age); fp.ageLbl.style.color = levelColor(baseline.age);
+    fp.incidentLbl.textContent = levelLabel(baseline.incident); fp.incidentLbl.style.color = levelColor(baseline.incident);
+    fp.flowLbl.textContent = levelLabel(baseline.flow); fp.flowLbl.style.color = levelColor(baseline.flow);
+  }
+
+  function syncSlidersToBaseline(){
+    sliders.pressure.value = baseline.pressure;
+    sliders.age.value = baseline.age;
+    sliders.incident.value = baseline.incident;
+    sliders.flow.value = baseline.flow;
+    updateSimulation();
+  }
+
+  function computeRisk(p,a,i,f){
+    return Math.round(0.35*p + 0.3*a + 0.2*i + 0.15*f);
+  }
+
+  function updateSimulation(){
+    const p = +sliders.pressure.value, a = +sliders.age.value, i = +sliders.incident.value, f = +sliders.flow.value;
+    sliders.pressure.style.setProperty('--fill', p + '%');
+    sliders.age.style.setProperty('--fill', a + '%');
+    sliders.incident.style.setProperty('--fill', i + '%');
+    sliders.flow.style.setProperty('--fill', f + '%');
+    sliderVals.pressure.textContent = p + '%';
+    sliderVals.age.textContent = a + '%';
+    sliderVals.incident.textContent = i + '%';
+    sliderVals.flow.textContent = f + '%';
+
+    const risk = computeRisk(p,a,i,f);
+    simRiskNum.textContent = risk + '%';
+    simRiskNum.style.color = risk>=70 ? '#f2a93b' : (risk>=40 ? '#f2c53b' : '#2dd4bf');
+    simRiskNum.style.textShadow = risk>=70 ? '0 0 18px rgba(242,169,59,0.4)' : '0 0 18px rgba(45,212,191,0.3)';
+
+    const diff = risk - baseline.risk;
+    if(diff === 0){
+      simDelta.textContent = 'matches current ' + baseline.id + ' reading';
+      simDelta.className = 'sim-delta';
+    } else if(diff < 0){
+      simDelta.textContent = diff + ' pts vs current ' + baseline.id + ' reading';
+      simDelta.className = 'sim-delta down';
+    } else {
+      simDelta.textContent = '+' + diff + ' pts vs current ' + baseline.id + ' reading';
+      simDelta.className = 'sim-delta up';
+    }
+
+    // maintenance recommendation, driven by simulated risk
+    let priority, days;
+    if(risk >= 70){ priority='Critical'; days=2; }
+    else if(risk >= 45){ priority='High'; days=7; }
+    else if(risk >= 25){ priority='Medium'; days=21; }
+    else { priority='Low'; days=60; }
+
+    const target = new Date();
+    target.setDate(target.getDate() + days);
+    const dateStr = target.toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'});
+
+    const cost = Math.round(500 + risk * 18);
+    const water = Math.round(risk * 140);
+
+    mPriority.textContent = priority;
+    mPriority.style.color = risk>=70 ? 'var(--amber)' : (risk>=45 ? 'var(--teal)' : 'var(--ink)');
+    mDate.textContent = dateStr;
+    mCost.textContent = '$' + cost.toLocaleString();
+    mWater.textContent = water.toLocaleString() + ' L';
+
+    logBtn.dataset.cost = cost;
+    logBtn.dataset.water = water;
+    logBtn.dataset.co2 = Math.round(water * 0.00028 * 1000); // grams-ish scaled to kg via /1000 below
+  }
+
+  function flashKV(el){
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  }
+
+  logBtn.addEventListener('click', ()=>{
+    const cost = +logBtn.dataset.cost || 0;
+    const water = +logBtn.dataset.water || 0;
+    const co2 = Math.round(water * 0.00028); // kg CO2 saved, rough estimate
+
+    totals.water += water;
+    totals.cost += cost;
+    totals.co2 += co2;
+
+    dashWater.textContent = totals.water.toLocaleString() + ' L';
+    dashCost.textContent = '$' + totals.cost.toLocaleString();
+    dashCO2.textContent = totals.co2.toLocaleString() + ' kg';
+    flashKV(dashWater); flashKV(dashCost); flashKV(dashCO2);
+
+    dashHint.textContent = 'Last logged: ' + baseline.id + ' — ' + water.toLocaleString() + ' L/day recovered.';
+
+    logBtn.textContent = 'Logged ✓';
+    logBtn.disabled = true;
+    setTimeout(()=>{ logBtn.textContent = 'Log this fix as completed'; logBtn.disabled = false; }, 1200);
+  });
+
+  nodeGroups.forEach(g => g.addEventListener('click', () => {
+    selectNode(g);
+    document.getElementById('explainable').scrollIntoView({behavior:'smooth', block:'center'});
+  }));
+
+  Object.values(sliders).forEach(s => s.addEventListener('input', updateSimulation));
+
+  // init
+  const defaultNode = document.querySelector('.node-group[data-id="N6"]');
+  if(defaultNode) selectNode(defaultNode);
+</script>
+
+</body>
+</html>
